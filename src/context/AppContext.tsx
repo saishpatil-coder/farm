@@ -39,8 +39,8 @@ interface AppContextType {
   notifications: AppNotification[];
   unreadNotifCount: number;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (details: any) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: UserSession; error?: string }>;
+  register: (details: any) => Promise<{ success: boolean; user?: UserSession; error?: string }>;
   logout: () => Promise<void>;
   addToCart: (product: any, quantity: number) => void;
   removeFromCart: (productId: string) => void;
@@ -130,13 +130,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToast({ message, type });
     setTimeout(() => {
       setToast(null);
-    }, 3000);
+    }, 3500);
   };
 
   // Auth Operations
   const login = async (email: string, password: string) => {
     try {
-      setLoading(true);
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -147,20 +146,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUser(data.user);
         await refreshUser();
         triggerToast(`Welcome back, ${data.user.name}!`, 'success');
-        return { success: true };
+        return { success: true, user: data.user };
       } else {
-        return { success: false, error: data.error || 'Failed to login' };
+        return { success: false, error: data.error || 'Invalid credentials. Please try again.' };
       }
     } catch (error) {
-      return { success: false, error: 'Network error. Try again.' };
-    } finally {
-      setLoading(false);
+      return { success: false, error: 'Network error. Please check your connection and try again.' };
     }
   };
 
   const register = async (details: any) => {
     try {
-      setLoading(true);
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -170,15 +166,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (res.ok && data.user) {
         setUser(data.user);
         await refreshUser();
-        triggerToast('Registration successful!', 'success');
-        return { success: true };
+        triggerToast('Account created successfully! Welcome to FarmaDirect.', 'success');
+        return { success: true, user: data.user };
       } else {
-        return { success: false, error: data.error || 'Failed to register' };
+        return { success: false, error: data.error || 'Failed to create account.' };
       }
     } catch (error) {
-      return { success: false, error: 'Network error. Try again.' };
-    } finally {
-      setLoading(false);
+      return { success: false, error: 'Network error. Please check your connection and try again.' };
     }
   };
 
@@ -345,11 +339,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }}>
       {children}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3.5 rounded-xl shadow-2xl border border-white/10 glassmorphism animate-bounce-short">
-          {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
-          {toast.type === 'error' && <AlertTriangle className="w-5 h-5 text-red-600" />}
-          {toast.type === 'info' && <InfoIcon className="w-5 h-5 text-blue-600" />}
-          <span className="text-sm font-semibold text-text-dark">{toast.message}</span>
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-2xl border border-white/20 glassmorphism animate-bounce-short">
+          {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />}
+          {toast.type === 'error' && <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />}
+          {toast.type === 'info' && <InfoIcon className="w-5 h-5 text-blue-600 shrink-0" />}
+          <span className="text-xs font-bold text-text-dark">{toast.message}</span>
         </div>
       )}
     </AppContext.Provider>
